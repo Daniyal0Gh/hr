@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>چک لیست سازمانی روزانه</title>
+<script src="https://unpkg.com/jalaali-js@1.2.6/dist/jalaali.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+  :root{
+    --teal:#3fd6b0; --teal-dark:#22b898; --purple:#7b3fe4; --purple-light:#efe7fd;
+    --ink:#1f2430; --muted:#6b7280; --bg:#f4f6f8; --card:#ffffff;
+    --danger:#e5484d; --ok:#22b898; --half:#e0a327; --no:#e5484d; --border:#e6e8eb;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Vazirmatn',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+  .topbar{background:linear-gradient(135deg,var(--teal) 0%, var(--teal-dark) 100%);padding:22px 28px;color:#fff;
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+  .topbar h1{margin:0;font-size:22px;font-weight:800}
+  .topbar p{margin:2px 0 0;font-size:13px;opacity:.9}
+  .tabs{display:flex;gap:6px;padding:14px 28px 0;background:var(--card);border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .tab{padding:10px 18px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:600;font-size:14px;color:var(--muted);border:1px solid transparent}
+  .tab.active{color:var(--purple);background:var(--purple-light);border:1px solid var(--border);border-bottom-color:var(--purple-light)}
+  .wrap{max-width:980px;margin:0 auto;padding:22px 16px 60px}
+  .panel{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  label.field-label{font-size:13px;color:var(--muted);font-weight:600;display:block;margin-bottom:6px}
+  select, input[type=text], input[type=date], input[type=password], textarea{
+    font-family:inherit;border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:14px;background:#fff;color:var(--ink);
+  }
+  select, input[type=date], input[type=text], input[type=password]{min-width:160px}
+  textarea{width:100%;min-height:56px;resize:vertical}
+  button{font-family:inherit;border:none;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;background:var(--purple);color:#fff}
+  button.secondary{background:#fff;color:var(--purple);border:1px solid var(--purple)}
+  button.danger{background:#fff;color:var(--danger);border:1px solid var(--danger)}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .q-card{border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .q-title{font-weight:700;font-size:14.5px;margin-bottom:10px;line-height:1.8}
+  .status-group{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .status-btn{border:1px solid var(--border);background:#fff;padding:7px 14px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+  .status-btn.sel-full{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .status-btn.sel-half{background:var(--half);color:#fff;border-color:var(--half)}
+  .status-btn.sel-none{background:var(--no);color:#fff;border-color:var(--no)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
+  .badge-full{background:#e3f9f2;color:var(--ok)}
+  .badge-half{background:#fdf3e0;color:var(--half)}
+  .badge-none{background:#fdecec;color:var(--no)}
+  .badge-empty{background:#eee;color:#999}
+  .person-card{border:1px solid var(--border);border-radius:16px;margin-bottom:14px;overflow:hidden}
+  .person-head{background:var(--purple-light);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+  .person-head b{color:var(--purple);font-size:15px}
+  .person-body{padding:12px 16px}
+  .qa-row{padding:8px 0;border-bottom:1px dashed var(--border)}
+  .qa-row:last-child{border-bottom:none}
+  .qa-q{font-size:13.5px;font-weight:600;margin-bottom:4px}
+  .qa-note{font-size:13px;color:var(--muted);margin-top:4px;background:#fafafa;padding:6px 10px;border-radius:8px}
+  .admin-q-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .admin-q-row textarea{flex:1;min-height:40px}
+  .empty-state{text-align:center;color:var(--muted);padding:30px;font-size:14px}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50}
+  .toast.show{opacity:1}
+  .lock-note{font-size:12px;color:var(--muted);margin-top:6px}
+  .save-bar{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;position:sticky;bottom:0;background:linear-gradient(transparent, var(--bg) 40%);padding-top:16px}
+  .section-title{font-weight:800;font-size:16px;margin:0 0 4px}
+  h3.sub{font-size:15px;font-weight:700;margin:0 0 10px;color:var(--purple)}
+  .jdate-field{display:flex;gap:6px}
+  .jdate-field select{min-width:0;padding:9px 8px;font-size:13px}
+  .jdate-field .jf-year{min-width:78px}
+  .jdate-field .jf-month{min-width:100px}
+  .jdate-field .jf-day{min-width:64px}
+  .side-layout{display:flex;gap:16px;align-items:flex-start}
+  .side-menu{width:190px;flex-shrink:0;display:flex;flex-direction:column;gap:4px;position:sticky;top:16px}
+  .side-menu-item{padding:11px 14px;border-radius:10px;font-size:13.5px;font-weight:700;color:var(--muted);cursor:pointer;border:1px solid transparent}
+  .side-menu-item.active{background:var(--purple-light);color:var(--purple);border-color:var(--border)}
+  .side-content{flex:1;min-width:0}
+  .person-head{cursor:pointer}
+  .person-head .toggle-arrow{transition:transform .15s;font-size:12px;color:var(--muted)}
+  .person-card.open .toggle-arrow{transform:rotate(180deg)}
+  .person-body{display:none}
+  .person-card.open .person-body{display:block}
+  @media (max-width:720px){
+    .side-layout{flex-direction:column}
+    .side-menu{width:100%;flex-direction:row;flex-wrap:wrap;position:static}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>چک لیست سازمانی</h1>
+    <p id="topbarSubtitle">شرکت پارامیس رایان گستر</p>
+  </div>
+  <div id="dateShown" style="font-size:13px;opacity:.9"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="fill">پر کردن فرم</div>
+  <div class="tab" data-tab="orgadmin">پنل مدیر</div>
+  <div class="tab" data-tab="superadmin">پنل مدیران (مدیر کل)</div>
+</div>
+
+<div class="wrap">
+
+  <!-- FILL TAB (respondent) -->
+  <div id="tab-fill">
+    <div class="panel" id="loginPanel">
+      <label class="field-label">ورود کاربر</label>
+      <div class="row">
+        <input type="text" id="loginUsername" placeholder="نام کاربری">
+        <input type="password" id="loginPassword" placeholder="رمز عبور">
+        <button id="loginBtn">ورود</button>
+      </div>
+      <div class="lock-note" id="loginError" style="color:var(--danger)"></div>
+    </div>
+
+    <div id="fillFormContent" style="display:none">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <label class="field-label">کاربر وارد شده</label>
+            <div style="font-weight:700" id="loggedInName"></div>
+          </div>
+          <div>
+            <label class="field-label">تاریخ</label>
+            <div id="formDateField" class="jdate-field"></div>
+          </div>
+          <div style="align-self:flex-end;display:flex;gap:8px">
+            <button class="secondary" id="loadExistingBtn">بارگذاری پاسخ‌های قبلی این تاریخ</button>
+            <button class="ghost" id="logoutBtn">خروج</button>
+          </div>
+        </div>
+      </div>
+      <div id="questionsForm"></div>
+      <div class="save-bar">
+        <span id="fillStatusMsg" style="align-self:center;font-size:13px;color:var(--muted)"></span>
+        <button id="submitFormBtn">ثبت / به‌روزرسانی گزارش امروز</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORG ADMIN TAB -->
+  <div id="tab-orgadmin" style="display:none">
+    <div class="panel" id="orgAdminLoginPanel">
+      <label class="field-label">ورود مدیر (هر سازمان فقط داده‌های خودش را می‌بیند)</label>
+      <div class="row">
+        <input type="text" id="orgAdminUsername" placeholder="نام کاربری مدیر">
+        <input type="password" id="orgAdminPassword" placeholder="رمز عبور">
+        <button id="orgAdminLoginBtn">ورود</button>
+      </div>
+      <div class="lock-note" id="orgAdminLoginError" style="color:var(--danger)"></div>
+    </div>
+
+    <div id="orgAdminContent" style="display:none">
+      <div class="panel row" style="justify-content:space-between">
+        <div>
+          <div class="section-title" id="orgAdminOrgName"></div>
+          <div class="lock-note">وارد شده به عنوان <b id="orgAdminDisplayName"></b></div>
+        </div>
+        <button class="ghost" id="orgAdminLogoutBtn">خروج</button>
+      </div>
+
+      <div class="side-layout">
+        <div class="side-menu" id="orgSideMenu">
+          <div class="side-menu-item active" data-section="report">گزارش‌های روزانه</div>
+          <div class="side-menu-item" data-section="changepass">تغییر رمز</div>
+          <div class="side-menu-item" data-section="users">حساب‌های کاربری</div>
+          <div class="side-menu-item" data-section="questions">سوالات چک لیست</div>
+        </div>
+
+        <div class="side-content">
+          <div class="org-section" data-section="report">
+            <div class="panel">
+              <h3 class="sub">گزارش‌های روزانه</h3>
+              <div class="row">
+                <div>
+                  <label class="field-label">تاریخ گزارش</label>
+                  <div id="reportDateField" class="jdate-field"></div>
+                </div>
+                <button class="secondary" id="refreshReportBtn" style="align-self:flex-end">به‌روزرسانی</button>
+              </div>
+            </div>
+            <div id="reportArea"></div>
+          </div>
+
+          <div class="org-section" data-section="changepass" style="display:none">
+            <div class="panel">
+              <h3 class="sub">تغییر رمز پنل مدیر شما</h3>
+              <div class="row">
+                <input type="password" id="curAdminPass" placeholder="رمز فعلی">
+                <input type="password" id="newAdminPass" placeholder="رمز جدید">
+                <input type="password" id="confirmAdminPass" placeholder="تکرار رمز جدید">
+                <button id="changeAdminPassBtn">تغییر رمز</button>
+              </div>
+              <div class="lock-note" id="changeAdminPassMsg"></div>
+            </div>
+          </div>
+
+          <div class="org-section" data-section="users" style="display:none">
+            <div class="panel">
+              <h3 class="sub">حساب‌های کاربری تیم شما</h3>
+              <div id="peopleList"></div>
+              <button class="secondary" id="addPersonBtn" style="margin-top:8px">+ افزودن کاربر جدید</button>
+              <div class="lock-note">فیلد رمز را فقط برای تغییر رمز آن کاربر پر کنید؛ خالی = بدون تغییر. برای کاربر جدید، خالی = رمز پیش‌فرض 1234.</div>
+              <div class="save-bar"><button id="saveUsersBtn">ذخیره کاربران</button></div>
+            </div>
+          </div>
+
+          <div class="org-section" data-section="questions" style="display:none">
+            <div class="panel">
+              <h3 class="sub">سوالات چک لیست تیم شما</h3>
+              <div id="adminQuestionsList"></div>
+              <button class="secondary" id="addQuestionBtn" style="margin-top:8px">+ افزودن سوال</button>
+              <div class="save-bar"><button id="saveQuestionsBtn">ذخیره سوالات</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPER ADMIN TAB -->
+  <div id="tab-superadmin" style="display:none">
+    <div class="panel" id="superAdminLoginPanel">
+      <label class="field-label">ورود مدیر کل (برای ساخت پنل‌های مدیر جدید)</label>
+      <div class="row">
+        <input type="password" id="superAdminPassword" placeholder="رمز مدیر کل">
+        <button id="superAdminLoginBtn">ورود</button>
+      </div>
+      <div class="lock-note" id="superAdminLoginError" style="color:var(--danger)"></div>
+    </div>
+
+    <div id="superAdminContent" style="display:none">
+      <div class="panel row" style="justify-content:space-between">
+        <div class="section-title">پنل مدیران</div>
+        <button class="ghost" id="superAdminLogoutBtn">خروج</button>
+      </div>
+
+      <div class="side-layout">
+        <div class="side-menu" id="superSideMenu">
+          <div class="side-menu-item active" data-section="report">گزارش‌های روزانه</div>
+          <div class="side-menu-item" data-section="create">ساخت پنل مدیر جدید</div>
+          <div class="side-menu-item" data-section="admins">مدیران موجود</div>
+          <div class="side-menu-item" data-section="password">تغییر رمز مدیر کل</div>
+        </div>
+
+        <div class="side-content">
+          <div class="super-section" data-section="report">
+            <div class="panel">
+              <h3 class="sub">گزارش‌های روزانه همه سازمان‌ها</h3>
+              <div class="row">
+                <div>
+                  <label class="field-label">تاریخ</label>
+                  <div id="superViewDateField" class="jdate-field"></div>
+                </div>
+                <button class="secondary" id="superRefreshBtn" style="align-self:flex-end">به‌روزرسانی</button>
+              </div>
+              <div class="lock-note">با کلیک روی نام هر کاربر، چک‌لیست همان روز او نمایش داده می‌شود.</div>
+            </div>
+            <div id="superReportArea"></div>
+          </div>
+
+          <div class="super-section" data-section="create" style="display:none">
+            <div class="panel">
+              <h3 class="sub">ساخت پنل مدیر جدید</h3>
+              <div class="row">
+                <input type="text" id="newOrgName" placeholder="نام سازمان/تیم">
+                <input type="text" id="newAdminUsername" placeholder="نام کاربری مدیر">
+                <input type="text" id="newAdminDisplayName" placeholder="نام نمایشی مدیر">
+                <input type="text" id="newAdminPassword" placeholder="رمز عبور مدیر">
+              </div>
+              <div class="save-bar" style="justify-content:flex-start">
+                <button id="createAdminBtn">ساخت پنل مدیر</button>
+              </div>
+              <div class="lock-note" id="createAdminMsg"></div>
+            </div>
+          </div>
+
+          <div class="super-section" data-section="admins" style="display:none">
+            <div class="panel">
+              <h3 class="sub">مدیران موجود</h3>
+              <div id="adminsList"></div>
+            </div>
+          </div>
+
+          <div class="super-section" data-section="password" style="display:none">
+            <div class="panel">
+              <h3 class="sub">تغییر رمز مدیر کل</h3>
+              <div class="row">
+                <input type="password" id="curSuperPass" placeholder="رمز فعلی">
+                <input type="password" id="newSuperPass" placeholder="رمز جدید">
+                <input type="password" id="confirmSuperPass" placeholder="تکرار رمز جدید">
+                <button id="changeSuperPassBtn">تغییر رمز</button>
+              </div>
+              <div class="lock-note" id="changeSuperPassMsg"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ACTION_URLS = {
+  session: '/api/session/',
+  login: '/api/login/',
+  logout: '/api/logout/',
+  questions: '/api/questions/',
+  my_submission: '/api/my-submission/',
+  submit: '/api/submit/',
+  admin_login: '/api/admin/login/',
+  admin_logout: '/api/admin/logout/',
+  admin_report: '/api/admin/report/',
+  admin_config: '/api/admin/config/',
+  admin_save_config: '/api/admin/save-config/',
+  admin_change_password: '/api/admin/change-password/',
+  super_login: '/api/super/login/',
+  super_logout: '/api/super/logout/',
+  super_list_admins: '/api/super/list-admins/',
+  super_create_admin: '/api/super/create-admin/',
+  super_update_admin: '/api/super/update-admin/',
+  super_delete_admin: '/api/super/delete-admin/',
+  super_change_password: '/api/super/change-password/',
+  super_list_users: '/api/super/list-users/',
+  super_user_submission: '/api/super/user-submission/',
+};
+
+async function api(action, method, body, qs){
+  let url = ACTION_URLS[action];
+  if(qs) url += '?' + qs;
+  const opts = { method: method || 'GET', headers: {}, credentials: 'same-origin' };
+  if(body){ opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(()=>({ok:false, error:'پاسخ نامعتبر از سرور'}));
+  if(!res.ok || data.ok === false){ throw new Error(data.error || 'خطای سرور'); }
+  return data;
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function todayStr(){
+  const d = new Date(); const off = d.getTimezoneOffset();
+  return new Date(d.getTime() - off*60000).toISOString().slice(0,10);
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function statusBadge(status){
+  if(status==='full') return '<span class="badge badge-full">کامل شده</span>';
+  if(status==='half') return '<span class="badge badge-half">نیمه تمام</span>';
+  if(status==='none') return '<span class="badge badge-none">انجام نشده</span>';
+  return '<span class="badge badge-empty">—</span>';
+}
+
+// ---------- Jalali (Persian) calendar conversion ----------
+function jdiv(a,b){ return ~~(a/b); }
+function jmod(a,b){ return a - ~~(a/b)*b; }
+const JBREAKS = [-61,9,38,199,426,686,756,818,1111,1181,1210,1635,2060,2097,2192,2262,2324,2394,2456,3178];
+function jalCal(jy){
+  const bl = JBREAKS.length; let gy = jy+621, leapJ=-14, jp=JBREAKS[0], jm,jump,leapG,march,n,i;
+  for(i=1;i<bl;i+=1){ jm=JBREAKS[i]; jump=jm-jp; if(jy<jm) break; leapJ=leapJ+jdiv(jump,33)*8+jdiv(jmod(jump,33),4); jp=jm; }
+  n = jy-jp;
+  leapJ = leapJ+jdiv(n,33)*8+jdiv(jmod(n,33)+3,4);
+  if(jmod(jump,33)===4 && jump-n===4) leapJ+=1;
+  leapG = jdiv(gy,4)-jdiv((jdiv(gy,100)+1)*3,4)-150;
+  march = 20+leapJ-leapG;
+  if(jump-n<6) n=n-jump+jdiv(jump,33)*33;
+  let leap = jmod(jmod(n+1,33)-1,4);
+  if(leap===-1) leap=4;
+  return {leap, gy, march};
+}
+function g2d(gy,gm,gd){
+  let d = jdiv((gy+jdiv(gm-8,6)+100100)*1461,4)+jdiv(153*jmod(gm+9,12)+2,5)+gd-34840408;
+  d = d-jdiv(jdiv(gy+100100+jdiv(gm-8,6),100)*3,4)+752;
+  return d;
+}
+function d2g(jdn){
+  let j = 4*jdn+139361631;
+  j = j+jdiv(jdiv(4*jdn+183187720,146097)*3,4)*4-3908;
+  const i = jdiv(jmod(j,1461),4)*5+308;
+  const gd = jdiv(jmod(i,153),5)+1;
+  const gm = jmod(jdiv(i,153),12)+1;
+  const gy = jdiv(j,1461)-100100+jdiv(8-gm,6);
+  return {gy,gm,gd};
+}
+function j2d(jy,jm,jd){
+  const r = jalCal(jy);
+  return g2d(r.gy,3,r.march)+(jm-1)*31-jdiv(jm,7)*(jm-7)+jd-1;
+}
+function d2j(jdn){
+  const gy = d2g(jdn).gy; let jy = gy-621; const r = jalCal(jy); const jdn1f = g2d(gy,3,r.march);
+  let k = jdn-jdn1f, jm, jd;
+  if(k>=0){
+    if(k<=185){ jm=1+jdiv(k,31); jd=jmod(k,31)+1; return {jy,jm,jd}; }
+    k-=186;
+  } else { jy-=1; k+=179; if(r.leap===1) k+=1; }
+  jm = 7+jdiv(k,30); jd = jmod(k,30)+1;
+  return {jy,jm,jd};
+}
+function gregorianToJalali(gy,gm,gd){ return d2j(g2d(gy,gm,gd)); }
+function jalaliToGregorian(jy,jm,jd){ return d2g(j2d(jy,jm,jd)); }
+function isoToJalali(iso){
+  const [gy,gm,gd] = iso.split('-').map(Number);
+  return gregorianToJalali(gy,gm,gd);
+}
+function jalaliToIso(jy,jm,jd){
+  const g = jalaliToGregorian(jy,jm,jd);
+  return `${g.gy}-${String(g.gm).padStart(2,'0')}-${String(g.gd).padStart(2,'0')}`;
+}
+function jalaliMonthLength(jy,jm){
+  if(jm<=6) return 31;
+  if(jm<=11) return 30;
+  return jalCal(jy).leap===1 ? 30 : 29;
+}
+const JMONTHS = ["فروردین","اردیبهشت","خرداد","تیر","مرداد","شهریور","مهر","آبان","آذر","دی","بهمن","اسفند"];
+
+function buildDateField(containerId, initialIso){
+  const el = document.getElementById(containerId);
+  const {jy,jm,jd} = isoToJalali(initialIso);
+  const curJY = isoToJalali(todayStr()).jy;
+  const yearOptions = [];
+  for(let y=curJY-3;y<=curJY+1;y++) yearOptions.push(y);
+  el.innerHTML = `
+    <select class="jf-day"></select>
+    <select class="jf-month"></select>
+    <select class="jf-year"></select>
+  `;
+  const yearSel = el.querySelector('.jf-year');
+  const monthSel = el.querySelector('.jf-month');
+  const daySel = el.querySelector('.jf-day');
+  yearSel.innerHTML = yearOptions.map(y=>`<option value="${y}">${y}</option>`).join('');
+  monthSel.innerHTML = JMONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+  function fillDays(){
+    const y = parseInt(yearSel.value), m = parseInt(monthSel.value);
+    const len = jalaliMonthLength(y,m);
+    const cur = parseInt(daySel.value) || jd;
+    daySel.innerHTML = Array.from({length:len}, (_,i)=>i+1).map(d=>`<option value="${d}">${d}</option>`).join('');
+    daySel.value = Math.min(cur, len);
+  }
+  yearSel.value = jy; monthSel.value = jm;
+  fillDays();
+  daySel.value = jd;
+  yearSel.addEventListener('change', fillDays);
+  monthSel.addEventListener('change', fillDays);
+}
+function getDateFieldValue(containerId){
+  const el = document.getElementById(containerId);
+  const y = parseInt(el.querySelector('.jf-year').value);
+  const m = parseInt(el.querySelector('.jf-month').value);
+  const d = parseInt(el.querySelector('.jf-day').value);
+  return jalaliToIso(y,m,d);
+}
+function setDateFieldValue(containerId, iso){
+  buildDateField(containerId, iso);
+}
+
+let currentUser = null;
+let questionsCache = [];
+let orgAdmin = null;
+let isSuperAdmin = false;
+
+// ---------- TABS ----------
+document.querySelectorAll('.tab').forEach(tabEl=>{
+  tabEl.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tabEl.classList.add('active');
+    ['fill','orgadmin','superadmin'].forEach(name=>{
+      document.getElementById('tab-'+name).style.display = (name===tabEl.dataset.tab)?'block':'none';
+    });
+    if(tabEl.dataset.tab==='orgadmin' && orgAdmin) renderReport();
+    if(tabEl.dataset.tab==='superadmin' && isSuperAdmin){ renderAdminsList(); renderSuperReport(); }
+  });
+});
+
+// ================= RESPONDENT (fill form) =================
+async function doLogin(){
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('loginError');
+  try{
+    const data = await api('login', 'POST', {username, password});
+    currentUser = data.user;
+    errEl.textContent = '';
+    document.getElementById('loginPanel').style.display = 'none';
+    document.getElementById('fillFormContent').style.display = 'block';
+    document.getElementById('loggedInName').textContent = currentUser.displayName;
+    document.getElementById('topbarSubtitle').textContent = currentUser.orgName;
+    document.getElementById('loginUsername').value = '';
+    document.getElementById('loginPassword').value = '';
+    await loadQuestionsAndRenderForm({});
+  }catch(e){ errEl.textContent = e.message; }
+}
+async function doLogout(){
+  try{ await api('logout', 'POST', {}); }catch(e){}
+  currentUser = null;
+  document.getElementById('fillFormContent').style.display = 'none';
+  document.getElementById('loginPanel').style.display = 'block';
+  document.getElementById('topbarSubtitle').textContent = 'شرکت پارامیس رایان گستر';
+}
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+document.getElementById('loginPassword').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('logoutBtn').addEventListener('click', doLogout);
+
+async function loadQuestionsAndRenderForm(existingAnswers){
+  const data = await api('questions');
+  questionsCache = data.questions;
+  renderQuestionsForm(existingAnswers || {});
+}
+function renderQuestionsForm(existingAnswers){
+  const container = document.getElementById('questionsForm');
+  container.innerHTML = questionsCache.map((q, idx)=>{
+    const ans = existingAnswers[q.id] || {status:'', note:''};
+    return `
+    <div class="q-card" data-qid="${q.id}">
+      <div class="q-title">${idx+1}. ${escapeHtml(q.text)}</div>
+      <div class="status-group">
+        <button type="button" class="status-btn ${ans.status==='full'?'sel-full':''}" data-status="full">کامل شده</button>
+        <button type="button" class="status-btn ${ans.status==='half'?'sel-half':''}" data-status="half">نیمه تمام</button>
+        <button type="button" class="status-btn ${ans.status==='none'?'sel-none':''}" data-status="none">انجام نشده</button>
+      </div>
+      <textarea placeholder="توضیحات (اختیاری)...">${escapeHtml(ans.note||'')}</textarea>
+    </div>`;
+  }).join('');
+  container.querySelectorAll('.q-card').forEach(card=>{
+    const qid = card.dataset.qid;
+    const ans = existingAnswers[qid] || {};
+    if(ans.status) card.dataset.selected = ans.status;
+    card.querySelectorAll('.status-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        card.querySelectorAll('.status-btn').forEach(b=>b.classList.remove('sel-full','sel-half','sel-none'));
+        btn.classList.add(btn.dataset.status==='full'?'sel-full':btn.dataset.status==='half'?'sel-half':'sel-none');
+        card.dataset.selected = btn.dataset.status;
+      });
+    });
+  });
+}
+function collectFormAnswers(){
+  const answers = {};
+  document.querySelectorAll('#questionsForm .q-card').forEach(card=>{
+    answers[card.dataset.qid] = { status: card.dataset.selected || '', note: card.querySelector('textarea').value.trim() };
+  });
+  return answers;
+}
+document.getElementById('submitFormBtn').addEventListener('click', async ()=>{
+  if(!currentUser){ toast('ابتدا وارد شوید'); return; }
+  const date = getDateFieldValue('formDateField');
+  const btn = document.getElementById('submitFormBtn');
+  btn.disabled = true;
+  try{
+    await api('submit', 'POST', {date, answers: collectFormAnswers()});
+    document.getElementById('fillStatusMsg').textContent = `ثبت شد برای ${currentUser.displayName} — ${date}`;
+    toast('گزارش ثبت شد');
+  }catch(e){ toast('خطا: ' + e.message); }
+  btn.disabled = false;
+});
+document.getElementById('loadExistingBtn').addEventListener('click', async ()=>{
+  if(!currentUser){ toast('ابتدا وارد شوید'); return; }
+  const date = getDateFieldValue('formDateField');
+  try{
+    const data = await api('my_submission', 'GET', null, 'date='+encodeURIComponent(date));
+    renderQuestionsForm(data.submission ? data.submission.answers : {});
+    toast(data.submission ? 'پاسخ‌های قبلی بارگذاری شد' : 'پاسخی برای این تاریخ ثبت نشده');
+  }catch(e){ toast('خطا: ' + e.message); }
+});
+
+// ================= ORG ADMIN =================
+document.getElementById('orgAdminLoginBtn').addEventListener('click', async ()=>{
+  const username = document.getElementById('orgAdminUsername').value.trim();
+  const password = document.getElementById('orgAdminPassword').value;
+  const errEl = document.getElementById('orgAdminLoginError');
+  try{
+    const data = await api('admin_login', 'POST', {username, password});
+    orgAdmin = data.orgAdmin;
+    errEl.textContent = '';
+    await enterOrgAdmin();
+  }catch(e){ errEl.textContent = e.message; }
+});
+async function enterOrgAdmin(){
+  document.getElementById('orgAdminLoginPanel').style.display = 'none';
+  document.getElementById('orgAdminContent').style.display = 'block';
+  document.getElementById('orgAdminOrgName').textContent = orgAdmin.orgName;
+  document.getElementById('orgAdminDisplayName').textContent = orgAdmin.displayName;
+  switchOrgSection('report');
+  await renderReport();
+  await renderOrgAdminConfig();
+}
+function switchOrgSection(section){
+  document.querySelectorAll('#orgSideMenu .side-menu-item').forEach(item=>{
+    item.classList.toggle('active', item.dataset.section === section);
+  });
+  document.querySelectorAll('.org-section').forEach(sec=>{
+    sec.style.display = (sec.dataset.section === section) ? 'block' : 'none';
+  });
+}
+document.querySelectorAll('#orgSideMenu .side-menu-item').forEach(item=>{
+  item.addEventListener('click', ()=> switchOrgSection(item.dataset.section));
+});
+document.getElementById('orgAdminLogoutBtn').addEventListener('click', async ()=>{
+  try{ await api('admin_logout', 'POST', {}); }catch(e){}
+  orgAdmin = null;
+  document.getElementById('orgAdminContent').style.display = 'none';
+  document.getElementById('orgAdminLoginPanel').style.display = 'block';
+});
+
+async function renderReport(){
+  if(!orgAdmin) return;
+  const date = getDateFieldValue('reportDateField');
+  const area = document.getElementById('reportArea');
+  area.innerHTML = '<div class="empty-state">در حال بارگذاری...</div>';
+  try{
+    const data = await api('admin_report', 'GET', null, 'date='+encodeURIComponent(date));
+    const qData = await api('admin_config');
+    const questions = qData.questions;
+    area.innerHTML = data.report.map(item=>{
+      const sub = item.submission;
+      if(!sub){
+        return `<div class="person-card"><div class="person-head"><b>${escapeHtml(item.displayName)}</b><span class="badge badge-empty">هنوز پر نشده</span></div></div>`;
+      }
+      const rows = questions.map((q, idx)=>{
+        const a = sub.answers[q.id] || {};
+        return `<div class="qa-row">
+          <div class="qa-q">${idx+1}. ${escapeHtml(q.text)} ${statusBadge(a.status)}</div>
+          ${a.note ? `<div class="qa-note">${escapeHtml(a.note)}</div>` : ''}
+        </div>`;
+      }).join('');
+      return `<div class="person-card">
+        <div class="person-head" onclick="this.closest('.person-card').classList.toggle('open')">
+          <b>${escapeHtml(item.displayName)}</b>
+          <span style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:12px;color:var(--muted)">آخرین بروزرسانی: ${new Date(sub.updatedAt).toLocaleString('fa-IR')}</span>
+            <span class="toggle-arrow">▾</span>
+          </span>
+        </div>
+        <div class="person-body">${rows}</div>
+      </div>`;
+    }).join('');
+  }catch(e){ area.innerHTML = `<div class="empty-state">خطا: ${escapeHtml(e.message)}</div>`; }
+}
+document.getElementById('refreshReportBtn').addEventListener('click', renderReport);
+
+document.getElementById('changeAdminPassBtn').addEventListener('click', async ()=>{
+  const cur = document.getElementById('curAdminPass').value;
+  const next = document.getElementById('newAdminPass').value;
+  const confirm = document.getElementById('confirmAdminPass').value;
+  const msgEl = document.getElementById('changeAdminPassMsg');
+  if(next !== confirm){ msgEl.style.color='var(--danger)'; msgEl.textContent='تکرار رمز جدید مطابقت ندارد'; return; }
+  try{
+    await api('admin_change_password', 'POST', {currentPassword: cur, newPassword: next});
+    msgEl.style.color='var(--ok)'; msgEl.textContent='رمز شما با موفقیت تغییر کرد';
+    document.getElementById('curAdminPass').value=''; document.getElementById('newAdminPass').value=''; document.getElementById('confirmAdminPass').value='';
+    toast('رمز تغییر کرد');
+  }catch(e){ msgEl.style.color='var(--danger)'; msgEl.textContent = e.message; }
+});
+
+let orgUsersCache = [];
+let orgQuestionsCache = [];
+async function renderOrgAdminConfig(){
+  const data = await api('admin_config');
+  orgUsersCache = data.users;
+  orgQuestionsCache = data.questions;
+  renderPeopleList();
+  renderAdminQuestions();
+}
+function renderPeopleList(){
+  const el = document.getElementById('peopleList');
+  el.innerHTML = orgUsersCache.map((u)=>`
+    <div class="admin-q-row" data-id="${u.id}">
+      <input type="text" value="${escapeHtml(u.username)}" class="user-username-input" placeholder="نام کاربری" style="flex:1">
+      <input type="text" value="${escapeHtml(u.display_name)}" class="user-display-input" placeholder="نام نمایشی" style="flex:1">
+      <input type="text" class="user-password-input" placeholder="رمز جدید (اختیاری)" style="flex:1">
+      <button class="danger" onclick="removePerson(this)">حذف</button>
+    </div>
+  `).join('');
+}
+function removePerson(btn){ btn.closest('.admin-q-row').remove(); }
+document.getElementById('addPersonBtn').addEventListener('click', ()=>{
+  const el = document.getElementById('peopleList');
+  el.insertAdjacentHTML('beforeend', `
+    <div class="admin-q-row" data-id="">
+      <input type="text" value="" class="user-username-input" placeholder="نام کاربری" style="flex:1">
+      <input type="text" value="" class="user-display-input" placeholder="نام نمایشی" style="flex:1">
+      <input type="text" class="user-password-input" placeholder="رمز جدید (اختیاری)" style="flex:1">
+      <button class="danger" onclick="removePerson(this)">حذف</button>
+    </div>`);
+});
+function renderAdminQuestions(){
+  const el = document.getElementById('adminQuestionsList');
+  el.innerHTML = orgQuestionsCache.map((q, idx)=>`
+    <div class="admin-q-row" data-id="${q.id}">
+      <span style="font-weight:700;color:var(--muted)">${idx+1}.</span>
+      <textarea class="question-input">${escapeHtml(q.text)}</textarea>
+      <button class="danger" onclick="removeQuestion(this)">حذف</button>
+    </div>
+  `).join('');
+}
+function removeQuestion(btn){ btn.closest('.admin-q-row').remove(); }
+document.getElementById('addQuestionBtn').addEventListener('click', ()=>{
+  const el = document.getElementById('adminQuestionsList');
+  el.insertAdjacentHTML('beforeend', `
+    <div class="admin-q-row" data-id="">
+      <span style="font-weight:700;color:var(--muted)">جدید</span>
+      <textarea class="question-input"></textarea>
+      <button class="danger" onclick="removeQuestion(this)">حذف</button>
+    </div>`);
+});
+async function saveOrgConfig(){
+  const userRows = document.querySelectorAll('#peopleList .admin-q-row');
+  const users = Array.from(userRows).map(row=>({
+    id: row.dataset.id || null,
+    username: row.querySelector('.user-username-input').value.trim(),
+    displayName: row.querySelector('.user-display-input').value.trim(),
+    password: row.querySelector('.user-password-input').value
+  })).filter(u=>u.username && u.displayName);
+
+  const qRows = document.querySelectorAll('#adminQuestionsList .admin-q-row');
+  const questions = Array.from(qRows).map(row=>({
+    id: row.dataset.id || null,
+    text: row.querySelector('.question-input').value.trim()
+  })).filter(q=>q.text);
+
+  try{
+    await api('admin_save_config', 'POST', {users, questions});
+    toast('تنظیمات ذخیره شد');
+    await renderOrgAdminConfig();
+  }catch(e){ toast('خطا: ' + e.message); }
+}
+document.getElementById('saveUsersBtn').addEventListener('click', saveOrgConfig);
+document.getElementById('saveQuestionsBtn').addEventListener('click', saveOrgConfig);
+
+// ================= SUPER ADMIN =================
+document.getElementById('superAdminLoginBtn').addEventListener('click', async ()=>{
+  const password = document.getElementById('superAdminPassword').value;
+  const errEl = document.getElementById('superAdminLoginError');
+  try{
+    await api('super_login', 'POST', {password});
+    isSuperAdmin = true;
+    errEl.textContent = '';
+    document.getElementById('superAdminLoginPanel').style.display = 'none';
+    document.getElementById('superAdminContent').style.display = 'block';
+    document.getElementById('superAdminPassword').value = '';
+    switchSuperSection('report');
+    await renderAdminsList();
+    await renderSuperReport();
+  }catch(e){ errEl.textContent = e.message; }
+});
+document.getElementById('superAdminLogoutBtn').addEventListener('click', async ()=>{
+  try{ await api('super_logout', 'POST', {}); }catch(e){}
+  isSuperAdmin = false;
+  document.getElementById('superAdminContent').style.display = 'none';
+  document.getElementById('superAdminLoginPanel').style.display = 'block';
+});
+function switchSuperSection(section){
+  document.querySelectorAll('#superSideMenu .side-menu-item').forEach(item=>{
+    item.classList.toggle('active', item.dataset.section === section);
+  });
+  document.querySelectorAll('.super-section').forEach(sec=>{
+    sec.style.display = (sec.dataset.section === section) ? 'block' : 'none';
+  });
+}
+document.querySelectorAll('#superSideMenu .side-menu-item').forEach(item=>{
+  item.addEventListener('click', ()=> switchSuperSection(item.dataset.section));
+});
+
+document.getElementById('createAdminBtn').addEventListener('click', async ()=>{
+  const orgName = document.getElementById('newOrgName').value.trim();
+  const username = document.getElementById('newAdminUsername').value.trim();
+  const displayName = document.getElementById('newAdminDisplayName').value.trim();
+  const password = document.getElementById('newAdminPassword').value;
+  const msgEl = document.getElementById('createAdminMsg');
+  try{
+    await api('super_create_admin', 'POST', {orgName, username, displayName, password});
+    msgEl.style.color='var(--ok)'; msgEl.textContent = 'پنل مدیر جدید ساخته شد';
+    document.getElementById('newOrgName').value='';
+    document.getElementById('newAdminUsername').value='';
+    document.getElementById('newAdminDisplayName').value='';
+    document.getElementById('newAdminPassword').value='';
+    toast('پنل مدیر جدید ساخته شد');
+    await renderAdminsList();
+  }catch(e){ msgEl.style.color='var(--danger)'; msgEl.textContent = e.message; }
+});
+
+async function renderAdminsList(){
+  const el = document.getElementById('adminsList');
+  el.innerHTML = '<div class="empty-state">در حال بارگذاری...</div>';
+  try{
+    const data = await api('super_list_admins');
+    if(data.admins.length === 0){ el.innerHTML = '<div class="empty-state">هنوز هیچ پنل مدیری ساخته نشده</div>'; return; }
+    el.innerHTML = data.admins.map(a=>`
+      <div class="admin-q-row" data-id="${a.id}">
+        <input type="text" value="${escapeHtml(a.org_name)}" class="edit-org-name" placeholder="نام سازمان" style="flex:1">
+        <input type="text" value="${escapeHtml(a.username)}" class="edit-username" placeholder="نام کاربری" style="flex:1">
+        <input type="text" value="${escapeHtml(a.display_name)}" class="edit-display-name" placeholder="نام نمایشی" style="flex:1">
+        <input type="text" class="edit-password" placeholder="رمز جدید (اختیاری)" style="flex:1">
+        <button class="secondary" onclick="updateAdminRow(this, ${a.id})">ذخیره</button>
+        <button class="danger" onclick="deleteAdminRow(${a.id}, '${escapeHtml(a.org_name).replace(/'/g,"")}')">حذف</button>
+      </div>
+    `).join('');
+  }catch(e){ el.innerHTML = `<div class="empty-state">خطا: ${escapeHtml(e.message)}</div>`; }
+}
+async function updateAdminRow(btn, id){
+  const row = btn.closest('.admin-q-row');
+  const orgName = row.querySelector('.edit-org-name').value.trim();
+  const username = row.querySelector('.edit-username').value.trim();
+  const displayName = row.querySelector('.edit-display-name').value.trim();
+  const password = row.querySelector('.edit-password').value;
+  try{
+    await api('super_update_admin', 'POST', {id, orgName, username, displayName, password});
+    toast('به‌روزرسانی شد');
+    await renderAdminsList();
+  }catch(e){ toast('خطا: ' + e.message); }
+}
+async function deleteAdminRow(id, orgName){
+  if(!confirm(`آیا مطمئنید؟ پنل مدیر و همه‌ی کاربران/گزارش‌های «${orgName}» برای همیشه حذف می‌شود.`)) return;
+  try{
+    await api('super_delete_admin', 'POST', {id});
+    toast('حذف شد');
+    await renderAdminsList();
+  }catch(e){ toast('خطا: ' + e.message); }
+}
+
+async function renderSuperReport(){
+  const area = document.getElementById('superReportArea');
+  area.innerHTML = '<div class="empty-state">در حال بارگذاری...</div>';
+  try{
+    const data = await api('super_list_users');
+    if(data.users.length === 0){ area.innerHTML = '<div class="empty-state">هنوز هیچ کاربری وجود ندارد</div>'; return; }
+    const groups = {};
+    data.users.forEach(u=>{ (groups[u.org_name] = groups[u.org_name] || []).push(u); });
+    area.innerHTML = Object.entries(groups).map(([orgName, users])=>`
+      <div class="panel">
+        <h3 class="sub">${escapeHtml(orgName)}</h3>
+        ${users.map(u=>`
+          <div class="person-card" data-user-id="${u.id}">
+            <div class="person-head" onclick="toggleSuperUserCard(this, ${u.id})">
+              <b>${escapeHtml(u.display_name)}</b>
+              <span class="toggle-arrow">▾</span>
+            </div>
+            <div class="person-body"></div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }catch(e){ area.innerHTML = `<div class="empty-state">خطا: ${escapeHtml(e.message)}</div>`; }
+}
+document.getElementById('superRefreshBtn').addEventListener('click', renderSuperReport);
+
+async function toggleSuperUserCard(headEl, userId){
+  const card = headEl.closest('.person-card');
+  const wasOpen = card.classList.contains('open');
+  card.classList.toggle('open');
+  if(wasOpen) return;
+  const body = card.querySelector('.person-body');
+  body.innerHTML = '<div class="empty-state">در حال بارگذاری...</div>';
+  const date = getDateFieldValue('superViewDateField');
+  try{
+    const data = await api('super_user_submission', 'GET', null, `user_id=${encodeURIComponent(userId)}&date=${encodeURIComponent(date)}`);
+    const sub = data.submission;
+    if(!sub){ body.innerHTML = '<div class="empty-state">هنوز پر نشده</div>'; return; }
+    const rows = data.questions.map((q, idx)=>{
+      const a = sub.answers[q.id] || {};
+      return `<div class="qa-row">
+        <div class="qa-q">${idx+1}. ${escapeHtml(q.text)} ${statusBadge(a.status)}</div>
+        ${a.note ? `<div class="qa-note">${escapeHtml(a.note)}</div>` : ''}
+      </div>`;
+    }).join('');
+    body.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px">آخرین بروزرسانی: ${new Date(sub.updatedAt).toLocaleString('fa-IR')}</div>${rows}`;
+  }catch(e){ body.innerHTML = `<div class="empty-state">خطا: ${escapeHtml(e.message)}</div>`; }
+}
+
+document.getElementById('changeSuperPassBtn').addEventListener('click', async ()=>{
+  const cur = document.getElementById('curSuperPass').value;
+  const next = document.getElementById('newSuperPass').value;
+  const confirm = document.getElementById('confirmSuperPass').value;
+  const msgEl = document.getElementById('changeSuperPassMsg');
+  if(next !== confirm){ msgEl.style.color='var(--danger)'; msgEl.textContent='تکرار رمز جدید مطابقت ندارد'; return; }
+  try{
+    await api('super_change_password', 'POST', {currentPassword: cur, newPassword: next});
+    msgEl.style.color='var(--ok)'; msgEl.textContent='رمز مدیر کل تغییر کرد';
+    document.getElementById('curSuperPass').value=''; document.getElementById('newSuperPass').value=''; document.getElementById('confirmSuperPass').value='';
+    toast('رمز مدیر کل تغییر کرد');
+  }catch(e){ msgEl.style.color='var(--danger)'; msgEl.textContent = e.message; }
+});
+
+// ================= INIT =================
+(async function init(){
+  const today = todayStr();
+  buildDateField('formDateField', today);
+  buildDateField('reportDateField', today);
+  buildDateField('superViewDateField', today);
+  document.getElementById('dateShown').textContent = new Date().toLocaleDateString('fa-IR', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+
+  try{
+    const s = await api('session');
+    if(s.user){
+      currentUser = s.user;
+      document.getElementById('loginPanel').style.display = 'none';
+      document.getElementById('fillFormContent').style.display = 'block';
+      document.getElementById('loggedInName').textContent = currentUser.displayName;
+      document.getElementById('topbarSubtitle').textContent = currentUser.orgName;
+      await loadQuestionsAndRenderForm({});
+    }
+    if(s.orgAdmin){
+      orgAdmin = s.orgAdmin;
+      await enterOrgAdmin();
+    }
+    if(s.isSuperAdmin){
+      isSuperAdmin = true;
+      document.getElementById('superAdminLoginPanel').style.display = 'none';
+      document.getElementById('superAdminContent').style.display = 'block';
+      switchSuperSection('report');
+      await renderAdminsList();
+      await renderSuperReport();
+    }
+  }catch(e){ console.error(e); }
+})();
+</script>
+</body>
+</html>
